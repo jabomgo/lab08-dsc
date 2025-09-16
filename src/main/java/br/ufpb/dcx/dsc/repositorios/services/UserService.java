@@ -1,5 +1,6 @@
 package br.ufpb.dcx.dsc.repositorios.services;
 
+import br.ufpb.dcx.dsc.repositorios.exceptions.generics.NotFoundException;
 import br.ufpb.dcx.dsc.repositorios.models.Photo;
 import br.ufpb.dcx.dsc.repositorios.models.User;
 import br.ufpb.dcx.dsc.repositorios.repository.PhotoRepository;
@@ -25,10 +26,12 @@ public class UserService {
         return userRepository.findAll();
     }
     public User getUser(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("ID do usuario nao pode ser null");
+        }
 
-        if(userId != null)
-            return userRepository.getReferenceById(userId);
-        return null;
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Usuario " + userId + " nao encontrado"));
     }
 
     public User createUser(User user){
@@ -40,14 +43,12 @@ public class UserService {
     }
 
     public User updateUser(Long userId, User u) {
-        Optional<User> userOpt = userRepository.findById(userId);
-        if(userOpt.isPresent()){
-            User user = userOpt.get();
-            user.setEmail(u.getEmail());
-            user.setNome(u.getNome());
-            return userRepository.save(user);
-        }
-        return null;
+        User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuario " + userId + " nao encontrado"));
+
+        user.setEmail(u.getEmail());
+        user.setNome(u.getNome());
+
+        return userRepository.save(user);
     }
 
     public void deleteUser(Long userId) {

@@ -1,13 +1,12 @@
 package br.ufpb.dcx.dsc.repositorios.services;
 
-import br.ufpb.dcx.dsc.repositorios.models.Photo;
+import br.ufpb.dcx.dsc.repositorios.exceptions.generics.NotFoundException;
 import br.ufpb.dcx.dsc.repositorios.models.Organizacao;
 import br.ufpb.dcx.dsc.repositorios.models.User;
 import br.ufpb.dcx.dsc.repositorios.repository.OrganizacaoRepository;
 import br.ufpb.dcx.dsc.repositorios.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,44 +23,32 @@ public class OrganizacaoService {
         return organizacaoRepository.findAll();
     }
     public Organizacao getOrganizacao(Long orgId) {
-        if(orgId != null)
-            return organizacaoRepository.getReferenceById(orgId);
-        return null;
+        return organizacaoRepository.findById(orgId).orElseThrow(() -> new NotFoundException("Organizaçao '"+ orgId + "' nao encontrada"));
     }
 
     public Organizacao createOrganizacao(Organizacao org, Long userId){
-        Optional<User> uOpt = userRepository.findById(userId);
-        if(uOpt.isPresent()){
-            Organizacao o = organizacaoRepository.save(org);
-            User u = uOpt.get();
-            u.getOrganizacaos().add(org);
-            userRepository.save(u);
-            return o;
-        }
-        return null;
+        User user = userRepository.findById(userId).orElseThrow(()->new NotFoundException("Usuario '"+userId+"' nao encontrado"));
+
+        Organizacao organizacao = organizacaoRepository.save(org);
+        user.getOrganizacaos().add(org);
+        userRepository.save(user);
+        return organizacao;
     }
 
     public Organizacao updateOrganizacao(Long orgId, Organizacao o) {
-        Optional<Organizacao> orgOpt = organizacaoRepository.findById(orgId);
-        if(orgOpt.isPresent()){
-            Organizacao org = orgOpt.get();
-            org.setNome(o.getNome());
-            return organizacaoRepository.save(org);
-        }
-        return null;
+        Organizacao organizacao = organizacaoRepository.findById(orgId).orElseThrow(() -> new NotFoundException("Organizacao '" + orgId+ "' nao encontrada"));
+        organizacao.setNome(o.getNome());
+        return organizacaoRepository.save(organizacao);
     }
 
     public void deleteOrganizacao(Long orgId) {
-        Optional<Organizacao> oOpt = organizacaoRepository.findById(orgId);
-        if(oOpt.isPresent()){
-            Organizacao o = oOpt.get();
+        Organizacao org = organizacaoRepository.findById(orgId).orElseThrow(() -> new NotFoundException("Organizacao '" + orgId + "' nao encontrada"));
 
-            o.getUsers().stream().forEach( user -> {
-                user.getOrganizacaos().remove(o);
-                userRepository.save(user);
-            });
-            o.getUsers().removeAll(o.getUsers());
-            organizacaoRepository.delete(o);
-        }
+        org.getUsers().stream().forEach(user -> {
+            user.getOrganizacaos().remove(org);
+            userRepository.save(user);
+        });
+        org.getUsers().removeAll(org.getUsers());
+        organizacaoRepository.delete(org);
     }
 }

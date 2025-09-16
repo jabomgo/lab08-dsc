@@ -1,5 +1,6 @@
 package br.ufpb.dcx.dsc.repositorios.services;
 
+import br.ufpb.dcx.dsc.repositorios.exceptions.generics.NotFoundException;
 import br.ufpb.dcx.dsc.repositorios.models.Organizacao;
 import br.ufpb.dcx.dsc.repositorios.models.Repositorio;
 import br.ufpb.dcx.dsc.repositorios.repository.OrganizacaoRepository;
@@ -26,13 +27,8 @@ public class RepositorioService {
     }
 
     public Repositorio saveRepositorio(Repositorio r, Long orgId) {
-        Optional<Organizacao> oOpt = organizacaoRepository.findById(orgId);
-        if(oOpt.isPresent()){
-            r.setOrganizacao(oOpt.get());
-            return repositorioRepository.save(r);
-        }
-        return null;
-
+        Organizacao organizacao = organizacaoRepository.findById(orgId).orElseThrow(() -> new NotFoundException("Organizacao "+orgId+" nao encontrada"));
+        return repositorioRepository.save(r);
     }
 
     public void deleteRepositorio(Long id) {
@@ -40,13 +36,9 @@ public class RepositorioService {
     }
 
     public Repositorio updateRepositorio(Long id, Repositorio rUpdated) {
-        Optional<Repositorio> r = repositorioRepository.findById(id);
-        if(r.isPresent()){
-            Repositorio toUpdate = r.get();
-            toUpdate.setIsPrivate(rUpdated.getIsPrivate());
-            toUpdate.setNome(rUpdated.getNome());
-            repositorioRepository.save(toUpdate);
-        }
-        return null;
+        Repositorio toUpdate = repositorioRepository.findById(id).orElseThrow(() -> new NotFoundException("Repositorio: '"+id+"' nao encontrada"));
+        toUpdate.setIsPrivate(rUpdated.getIsPrivate());
+        toUpdate.setNome(rUpdated.getNome());
+        return repositorioRepository.save(toUpdate);
     }
 }
